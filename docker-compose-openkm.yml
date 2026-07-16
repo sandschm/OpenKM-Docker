@@ -1,0 +1,48 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:16
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-q", "-d", "postgres", "-U", "root" ]
+      timeout: 45s
+      interval: 10s
+      retries: 10
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=root
+      - POSTGRES_PASSWORD=postgres
+      - APP_DB_USER=${DB_USER}
+      - APP_DB_PASS=${DB_PASSWD}
+      - APP_DB_NAME=${DB_NAME}
+    ports:
+      - '5432:5432'
+    volumes:
+      - ${DB_DATA:-./volumes/postgres-okm7}:/var/lib/postgresql/data
+      - ./db:/docker-entrypoint-initdb.d/
+  openkm:
+    image: openkm:latest
+    restart: unless-stopped
+    environment:
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_USER=${MAIL_USER}
+      - MAIL_PASSWD=${MAIL_PASSWD}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_FROM=${MAIL_FROM}
+      - DB_TYPE=${DB_TYPE}
+      - DB_HOST=postgres
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASSWD=${DB_PASSWD}
+      - DB_CREATE=${DB_CREATE}
+      # CATALINA_OPTS statt JAVA_OPTS: setenv.sh im Bundle haengt seine
+      # Defaults (-Xmx4096m) HINTER JAVA_OPTS an - nur CATALINA_OPTS
+      # (kommt in catalina.sh danach) kann sie wirklich ueberstimmen.
+      - CATALINA_OPTS=${CATALINA_OPTS}
+    ports:
+      - "8000:8080"
+    stop_grace_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ${OKM_DATA:-./volumes/okm7}:/usr/local/tomcat/repository

@@ -1,0 +1,104 @@
+FROM eclipse-temurin:11-jdk-jammy
+
+LABEL maintainer="info@sandroschmidt.de"
+
+# OpenKM 7 benoetigt Java 11 - kommt aus dem Basisimage.
+# Tomcat-Bundle und OpenKM-WAR werden beim Build von download.openkm.com
+# geladen (dieselben URLs nutzt der offizielle Installer) und gegen
+# gepinnte Pruefsummen verifiziert - es liegen keine Binaries im Repository.
+ARG TOMCAT_VERSION=9.0.115
+ARG TOMCAT_MD5=b0db62311ede79b7b90a5e2a1d200488
+ARG OKM_VERSION=7.0.2
+ENV CATALINA_VERSION=tomcat-${TOMCAT_VERSION}
+ENV CATALINA_HOME=/usr/local/tomcat
+ENV PATH=$PATH:$CATALINA_HOME/bin
+
+# Install additional packages:
+# - LibreOffice for document conversion (OpenKM 7 ruft soffice direkt auf, braucht Xvfb als Display)
+# - Tesseract for OCR
+# - ImageMagick, Ghostscript, Poppler for previews
+# - ClamAV for antivirus scans
+RUN apt-get update; \
+  DEBIAN_FRONTEND=noninteractive apt-get -y install \
+  libreoffice \
+  libreoffice-l10n-de \
+  imagemagick \
+  tesseract-ocr \
+  tesseract-ocr-eng \
+  tesseract-ocr-deu \
+  tesseract-ocr-osd \
+  poppler-utils \
+  ghostscript \
+  ffmpeg \
+  wkhtmltopdf \
+  clamav \
+  clamav-freshclam \
+  xvfb \
+  supervisor \
+  curl \
+  unzip \
+  locales \
+  less; \
+  rm -rf /var/lib/apt/lists/*
+
+# freshclam soll nicht versuchen, einen (nicht installierten) clamd zu
+# benachrichtigen - wir nutzen nur clamscan
+RUN sed -i '/^NotifyClamd/d' /etc/clamav/freshclam.conf
+
+# Setup locale
+RUN sed -i -e 's/# de_DE.UTF-8 UTF-8/de_DE.UTF-8 UTF-8/' /etc/locale.gen && \
+    dpkg-reconfigure --frontend=noninteractive locales && \
+    update-locale LANG=de_DE.UTF-8
+
+ENV LANG=de_DE.UTF-8
+ENV LANGUAGE=de_DE.UTF-8
+ENV LC_ALL=de_DE.UTF-8
+
+# Install Tomcat (OpenKM-Bundle, geladen von download.openkm.com)
+RUN useradd -m openkm
+
+RUN curl -fSL -o /tmp/tomcat.zip https://download.openkm.com/ce/tomcat/tomcat-${TOMCAT_VERSION}.zip; \
+  echo "${TOMCAT_MD5}  /tmp/tomcat.zip" | md5sum -c -; \
+  cd /usr/local; \
+  unzip -q /tmp/tomcat.zip; \
+  rm -f /tmp/tomcat.zip; \
+  ln -s /usr/local/$CATALINA_VERSION /usr/local/tomcat; \
+  chmod +x /usr/local/$CATALINA_VERSION/bin/*.sh; \
+  rm -f /usr/local/$CATALINA_VERSION/bin/*.bat \
+        /usr/local/$CATALINA_VERSION/bin/*.exe \
+        /usr/local/$CATALINA_VERSION/bin/*.dll
+
+# OpenKM-Webapp laden (Zip-Passwort "community" wie beim offiziellen
+# Installer) und gegen die im Repository gepinnte Pruefsumme verifizieren.
+# Kontextpfad ist /openkm (ROOT im Bundle leitet dorthin um); die
+# JDBC-Treiber stecken bereits im WAR.
+COPY files/md5sum.txt /tmp/md5sum.txt
+RUN curl -fSL -o /tmp/openkm.zip https://download.openkm.com/ce/openkm/openkm-${OKM_VERSION}.zip; \
+  cd /tmp; \
+  unzip -q -P community openkm.zip openkm.war; \
+  md5sum -c /tmp/md5sum.txt; \
+  mv /tmp/openkm.war /usr/local/$CATALINA_VERSION/webapps/openkm.war; \
+  rm -f /tmp/openkm.zip /tmp/md5sum.txt
+
+# Logback-Konfiguration aus dem Installer (Variante mit DocConverter/ExecutionUtils-Loggern)
+COPY files/tomcat/logback.xml /usr/local/$CATALINA_VERSION/logback.xml
+
+# German dictionary for LibreOffice spell check
+COPY files/dict-de_DE-frami_2017-01-12.oxt /usr/local/$CATALINA_VERSION/dict-de_DE-frami_2017-01-12.oxt
+
+RUN mkdir -p /usr/local/$CATALINA_VERSION/repository && \
+    chown -R openkm /usr/local/$CATALINA_VERSION
+
+# Prepare the supervisord: Tomcat (als User openkm), Xvfb fuer LibreOffice,
+# freshclam als Daemon fuer die ClamAV-Signatur-Updates
+COPY files/supervisor/supervisord.conf /etc/supervisor/supervisord.conf
+COPY files/supervisor/programs/ /etc/supervisor/conf.d/
+
+# Prepare the entrypoint: erzeugt beim ersten Start die openkm.properties
+COPY files/entrypoint.sh /entrypoint.sh
+RUN chmod 755 /entrypoint.sh
+
+VOLUME ["/usr/local/tomcat/repository"]
+
+EXPOSE 8080
+ENTRYPOINT ["/entrypoint.sh"]

@@ -1,0 +1,7 @@
+# Laufzeitdaten nicht in den Build-Kontext aufnehmen (Postgres-Dateien
+# gehoeren root - docker build wuerde sonst beim Einlesen scheitern)
+volumes/
+.env
+.DS_Store
+**/.DS_Store
+README.md

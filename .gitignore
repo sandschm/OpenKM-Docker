@@ -1,0 +1,14 @@
+# Geheimnisse
+.env
+
+# OpenKM-Binaries werden beim Build von download.openkm.com geladen
+# und gehoeren nicht ins Repository
+files/openkm.war
+files/tomcat-*.zip
+
+# Laufzeitdaten (Docker-Volumes)
+volumes/
+
+# macOS / Finder
+.DS_Store
+._*
