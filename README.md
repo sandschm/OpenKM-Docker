@@ -68,6 +68,10 @@ new/
 
 ## Verwendung
 
+Voraussetzung: Docker mit Compose - die Skripte erkennen automatisch,
+ob das `docker compose`-Plugin oder das Standalone-`docker-compose`
+installiert ist.
+
 ```bash
 cp .env.example .env       # einmalig: Konfiguration/Geheimnisse anlegen
 ./build.sh                 # Image bauen
