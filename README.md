@@ -162,10 +162,27 @@ sonst root und Tomcat koennte nicht schreiben.
   wird. Da das Skript in einer Transaktion laeuft, gingen sonst ALLE
   Default-Daten verloren (u. a. der `okmAdmin`-Login und alle MIME-Types).
   `db/01-init.sh` legt die Tabelle deshalb beim ersten Postgres-Start vorab
-  an. Ist eine Datenbank bereits ohne diesen Fix initialisiert worden,
-  hilft nur: Stack stoppen, beide Volume-Verzeichnisse loeschen und frisch
-  starten (OpenKM spielt die Default-Daten nur beim allerersten
-  Repository-Aufbau ein).
+  an - das setzt ein **leeres** Postgres-Datenverzeichnis voraus
+  (`docker-entrypoint-initdb.d`-Skripte laufen nur dann).
+
+  **Symptom einer kaputt initialisierten Datenbank:** Das postgres-Log
+  zeigt einen ersten ERROR (`relation "okm_entity_tenant" does not exist`
+  oder `duplicate key` nach einem unterbrochenen Erststart), gefolgt von
+  einer langen Kaskade `current transaction is aborted, commands ignored
+  until end of transaction block` fuer die `OKM_MIME_TYPE`-Inserts. Der
+  Login schlaegt dann fehl, und der Zustand repariert sich nicht von
+  selbst, da OpenKM die Default-Daten nur beim allerersten
+  Repository-Aufbau einspielt. `import-translation.sh` (laeuft bei jedem
+  `./startup.sh`) erkennt beide Faelle und bricht mit Anleitung ab.
+
+  Behebung: Stack stoppen, BEIDE Volume-Verzeichnisse loeschen und frisch
+  starten:
+
+  ```bash
+  ./shutdown.sh
+  rm -rf ./volumes/postgres-okm7 ./volumes/okm7   # bzw. Pfade aus der .env
+  ./startup.sh
+  ```
 - ClamAV laedt die Signaturdatenbank erst beim ersten `freshclam`-Lauf
   (~250 MB) – bis dahin schlagen Virenscans fehl.
 - **Deutsche UI-Uebersetzung:** `startup.sh` ruft `import-translation.sh`
