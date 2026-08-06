@@ -16,9 +16,22 @@ fi
 DB_NAME=${DB_NAME:-okmdb}
 SQL=files/OpenKM_7.1_de-DE.sql
 
+compose() {
+	docker-compose -f docker-compose-openkm.yml "$@"
+}
+
+# psql moeglichst per "docker exec" auf den Container ausfuehren -
+# "docker-compose exec -T" ist in fruehen compose-v2-Versionen kaputt
+# (unbekanntes Flag) und wuerde hier jeden Check scheitern lassen.
+PGC=$(compose ps -q postgres 2>/dev/null | head -1)
+if command -v docker >/dev/null 2>&1 && [ -n "$PGC" ]; then
+	psql_exec() { docker exec -i "$PGC" "$@"; }
+else
+	psql_exec() { compose exec -T postgres "$@"; }
+fi
+
 psql_query() {
-	docker-compose -f docker-compose-openkm.yml exec -T postgres \
-		psql -U root -d "$DB_NAME" -tAc "$1" 2>/dev/null || true
+	psql_exec psql -X -U root -d "$DB_NAME" -tAc "$1" 2>/dev/null | tr -d '\r' || true
 }
 
 reset_hint() {
@@ -43,7 +56,9 @@ for i in $(seq 1 24); do
 done
 echo
 if [ -z "$pg_up" ]; then
-	echo "Postgres nicht erreichbar - spaeter erneut versuchen: ./import-translation.sh"
+	echo "Postgres nicht erreichbar. Diagnose (Fehlerausgabe des letzten Versuchs):"
+	psql_exec psql -X -U root -d "$DB_NAME" -tAc "SELECT 1" || true
+	echo "Spaeter erneut versuchen: ./import-translation.sh"
 	exit 1
 fi
 
@@ -100,6 +115,5 @@ if [ -z "$FORCE" ]; then
 fi
 
 echo "Importiere deutsche Uebersetzung ($SQL) ..."
-docker-compose -f docker-compose-openkm.yml exec -T postgres \
-	psql -U root -d "$DB_NAME" -q -v ON_ERROR_STOP=1 --single-transaction < "$SQL"
+psql_exec psql -X -U root -d "$DB_NAME" -q -v ON_ERROR_STOP=1 --single-transaction < "$SQL"
 echo "Import fertig: $(psql_query "SELECT count(*) FROM okm_translation WHERE tr_language='de-DE'") Eintraege (de-DE)"
