@@ -184,9 +184,13 @@ sonst root und Tomcat koennte nicht schreiben.
 
   ```bash
   ./shutdown.sh
-  rm -rf ./volumes/postgres-okm7 ./volumes/okm7   # bzw. Pfade aus der .env
+  sudo rm -rf ./volumes/postgres-okm7 ./volumes/okm7   # bzw. Pfade aus der .env
   ./startup.sh
   ```
+
+  Das `sudo` ist bei rootful Docker noetig - das Postgres-Datenverzeichnis
+  gehoert der Container-UID 999 und hat Modus 0700. Bleibt es teilweise
+  stehen, tritt derselbe Fehler beim naechsten Start wieder auf.
 - ClamAV laedt die Signaturdatenbank erst beim ersten `freshclam`-Lauf
   (~250 MB) – bis dahin schlagen Virenscans fehl.
 - **Deutsche UI-Uebersetzung:** `startup.sh` ruft `import-translation.sh`

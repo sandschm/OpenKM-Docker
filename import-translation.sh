@@ -48,7 +48,7 @@ reset_hint() {
 	echo ""
 	echo "Behebung: Stack stoppen, BEIDE Volume-Verzeichnisse loeschen und frisch starten:"
 	echo "  ./shutdown.sh"
-	echo "  rm -rf ${DB_DATA:-./volumes/postgres-okm7} ${OKM_DATA:-./volumes/okm7}"
+	echo "  sudo rm -rf ${DB_DATA:-./volumes/postgres-okm7} ${OKM_DATA:-./volumes/okm7}"
 	echo "  ./startup.sh"
 	echo "(OpenKM spielt die Default-Daten nur beim allerersten Repository-Aufbau ein.)"
 }
