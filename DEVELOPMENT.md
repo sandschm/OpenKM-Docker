@@ -30,8 +30,7 @@ von OpenKM angepassten Tomcat 9.
 - **Konfiguration**: `files/entrypoint.sh` erzeugt beim ersten
   Container-Start `${catalina.home}/openkm.properties` aus
   Umgebungsvariablen.
-- **Datenbank**: Postgres mit `db/01-init.sh` (User, Datenbank und ein
-  Workaround, siehe unten).
+- **Datenbank**: Postgres mit `db/01-init.sh` (User und Datenbank).
 - **Sprache**: `import-translation.sh` spielt die deutsche UI-Uebersetzung
   ein, idempotent, aufgerufen von `startup.sh`.
 
@@ -59,12 +58,6 @@ Punkte, die beim Aendern leicht kaputtgehen - jeweils mit dem Grund:
   `import-translation.sh`: fruehe Compose-v2-Versionen kennen das
   `-T`-Flag bei `exec` nicht, wodurch jede Pruefung stillschweigend
   scheitert.
-- **Workaround-Tabelle in `db/01-init.sh`.** OpenKMs `default.sql` schreibt
-  in `OKM_ENTITY_TENANT`, eine Tabelle, die die Community Edition nirgends
-  anlegt (vermutlich ein Rest der Professional Edition). Das Skript laeuft
-  in einer Transaktion - ohne die Tabelle rollt alles zurueck, inklusive
-  `okmAdmin`, Rollen und MIME-Types. Das Projekt legt sie deshalb vorab an;
-  gelesen wird sie von der CE nie.
 
 ## Neue OpenKM-Version einpflegen
 
@@ -89,8 +82,7 @@ Punkte, die beim Aendern leicht kaputtgehen - jeweils mit dem Grund:
 5. Bauen und wie unten testen. Aendert OpenKM ein Artefakt still, schlaegt
    der Build an der MD5-Pruefung fehl - das ist gewollt.
 
-Bei einem Sprung auf eine neue Minor-Version zusaetzlich pruefen, ob der
-`OKM_ENTITY_TENANT`-Bug noch existiert (siehe unten) und ob die
+Bei einem Sprung auf eine neue Minor-Version zusaetzlich pruefen, ob die
 Konfigurationsschluessel unveraendert sind - die Vorlagen im Installer
 (`okm-7.0/db/*`) sind die Referenz.
 
@@ -138,10 +130,9 @@ Fuer einen erneuten Uebersetzungsimport ohne kompletten Reset:
 ## Wenn etwas schiefgeht
 
 Das haeufigste Fehlerbild ist eine kaputt initialisierte Datenbank:
-Im Postgres-Log steht ein erster ERROR (`relation "okm_entity_tenant" does
-not exist` oder `duplicate key`), gefolgt von einer langen Kaskade
-`current transaction is aborted, commands ignored until end of transaction
-block`. Der Login schlaegt dann fehl und der Zustand repariert sich nicht
+Im Postgres-Log steht ein erster ERROR (typisch `duplicate key`), gefolgt
+von einer langen Kaskade `current transaction is aborted, commands ignored
+until end of transaction block`. Der Login schlaegt dann fehl und der Zustand repariert sich nicht
 von selbst, weil OpenKM die Default-Daten nur beim allerersten
 Repository-Aufbau einspielt. `import-translation.sh` erkennt das beim
 Start und bricht mit Anleitung ab; Behebung ist immer der Reset beider

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Importiert die deutsche UI-Uebersetzung (files/OpenKM_7.1_de-DE.sql) in die
 # OpenKM-Datenbank. Idempotent: ist de-DE bereits vorhanden, passiert nichts.
-# Prueft ausserdem, ob die Datenbank korrekt initialisiert wurde (Workaround-
-# Tabelle aus db/01-init.sh, Default-Daten) und bricht mit Anleitung ab,
-# falls nicht. Wird von startup.sh aufgerufen, kann aber auch manuell laufen;
+# Prueft ausserdem, ob die Datenbank korrekt initialisiert wurde
+# (Default-Daten vorhanden) und bricht mit Anleitung ab, falls nicht. Wird
+# von startup.sh aufgerufen, kann aber auch manuell laufen;
 # FORCE=yes ./import-translation.sh erzwingt einen Reimport.
 set -e
 cd "$(dirname "$0")"
@@ -72,21 +72,7 @@ if [ -z "$pg_up" ]; then
 	exit 1
 fi
 
-# Phase 2: Fruehwarnung - die Workaround-Tabelle aus db/01-init.sh muss
-# existieren, BEVOR OpenKM initialisiert. Fehlt sie, wurde das Postgres-
-# Datenverzeichnis ohne den Fix angelegt (z. B. Reste eines frueheren
-# Versuchs); OpenKMs default.sql wuerde dann komplett zurueckrollen und
-# okmAdmin/Rollen/MIME-Types wuerden dauerhaft fehlen.
-tbl=$(psql_query "SELECT count(*) FROM information_schema.tables WHERE table_name='okm_entity_tenant'")
-if [ "$tbl" != "1" ]; then
-	echo "FEHLER: Tabelle okm_entity_tenant fehlt - das Postgres-Datenverzeichnis"
-	echo "wurde ohne den Workaround aus db/01-init.sh initialisiert (Init-Skripte"
-	echo "laufen nur bei leerem Datenverzeichnis)."
-	reset_hint
-	exit 1
-fi
-
-# Phase 3: Warten, bis OpenKM beim allerersten Start das Schema angelegt und
+# Phase 2: Warten, bis OpenKM beim allerersten Start das Schema angelegt und
 # die eigenen Uebersetzungen (en-GB/es-ES) importiert hat
 printf "Warte auf initialisierte OpenKM-Datenbank "
 ready=
@@ -105,7 +91,7 @@ if [ -z "$ready" ]; then
 	exit 1
 fi
 
-# Phase 4: Kaputt initialisierte Datenbank erkennen (default.sql wurde
+# Phase 3: Kaputt initialisierte Datenbank erkennen (default.sql wurde
 # zurueckgerollt, z. B. duplicate key nach unterbrochenem Erststart)
 users=$(psql_query "SELECT count(*) FROM okm_user")
 if [ -z "$users" ] || [ "$users" -eq 0 ]; then

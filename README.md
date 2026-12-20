@@ -25,7 +25,7 @@ Umgebungsvariablen erzeugt.
     Tesseract-OCR (deu/eng/osd), ImageMagick, Ghostscript, Poppler,
     ffmpeg, wkhtmltopdf, ClamAV; Locale `de_DE.UTF-8`
 - **postgres** (`postgres:16`) mit Init-Skript `db/01-init.sh`
-  (legt DB-User, Datenbank und eine Workaround-Tabelle an, siehe unten)
+  (legt DB-User und Datenbank an)
 
 ## Herkunft der Artefakte
 
@@ -161,23 +161,22 @@ sonst root und Tomcat koennte nicht schreiben.
 
 ## Bekannte Punkte
 
-- **Bug in OpenKM 7.0.2 CE:** Das `default.sql` im WAR fuegt in die Tabelle
-  `OKM_ENTITY_TENANT` ein, die von der Community Edition nirgends angelegt
-  wird. Da das Skript in einer Transaktion laeuft, gingen sonst ALLE
-  Default-Daten verloren (u. a. der `okmAdmin`-Login und alle MIME-Types).
-  `db/01-init.sh` legt die Tabelle deshalb beim ersten Postgres-Start vorab
-  an - das setzt ein **leeres** Postgres-Datenverzeichnis voraus
-  (`docker-entrypoint-initdb.d`-Skripte laufen nur dann).
+- **Erstinitialisierung braucht leere Volumes:** `db/01-init.sh` legt
+  DB-User und Datenbank nur bei einem **leeren** Postgres-Datenverzeichnis
+  an (`docker-entrypoint-initdb.d`-Skripte laufen nur dann), und OpenKM
+  spielt sein `default.sql` (u. a. `okmAdmin`-Login und alle MIME-Types)
+  in einer einzigen Transaktion ein - schlaegt ein Insert fehl, gehen
+  ALLE Default-Daten verloren.
 
   **Symptom einer kaputt initialisierten Datenbank:** Das postgres-Log
-  zeigt einen ersten ERROR (`relation "okm_entity_tenant" does not exist`
-  oder `duplicate key` nach einem unterbrochenen Erststart), gefolgt von
-  einer langen Kaskade `current transaction is aborted, commands ignored
-  until end of transaction block` fuer die `OKM_MIME_TYPE`-Inserts. Der
+  zeigt einen ersten ERROR (typisch `duplicate key` nach einem
+  unterbrochenen Erststart), gefolgt von einer langen Kaskade `current
+  transaction is aborted, commands ignored until end of transaction
+  block` fuer die `OKM_MIME_TYPE`-Inserts. Der
   Login schlaegt dann fehl, und der Zustand repariert sich nicht von
   selbst, da OpenKM die Default-Daten nur beim allerersten
   Repository-Aufbau einspielt. `import-translation.sh` (laeuft bei jedem
-  `./startup.sh`) erkennt beide Faelle und bricht mit Anleitung ab.
+  `./startup.sh`) erkennt das und bricht mit Anleitung ab.
 
   Behebung: Stack stoppen, BEIDE Volume-Verzeichnisse loeschen und frisch
   starten:
