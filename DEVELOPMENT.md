@@ -58,6 +58,10 @@ Punkte, die beim Aendern leicht kaputtgehen - jeweils mit dem Grund:
   `import-translation.sh`: fruehe Compose-v2-Versionen kennen das
   `-T`-Flag bei `exec` nicht, wodurch jede Pruefung stillschweigend
   scheitert.
+- **Engine-Erkennung nur in `container-engine.sh`.** Alle Skripte sourcen
+  die Datei und nutzen `$ENGINE` (docker/podman) und `$COMPOSE` - keine
+  festen `docker`-Aufrufe in die Skripte schreiben, sonst bricht der
+  Betrieb mit Podman.
 
 ## Neue OpenKM-Version einpflegen
 
@@ -104,7 +108,8 @@ teilweise stehen - und ein nicht leeres Datenverzeichnis ist genau die
 Ursache des unten beschriebenen Initialisierungsproblems. Danach
 kontrollieren, dass beide Verzeichnisse wirklich verschwunden sind.
 
-Danach die drei Dinge pruefen, die erfahrungsgemaess brechen:
+Danach die drei Dinge pruefen, die erfahrungsgemaess brechen (mit Podman
+`docker` jeweils durch `podman` ersetzen):
 
 ```bash
 PG=$(docker compose -f docker-compose-openkm.yml ps -q postgres)

@@ -16,26 +16,20 @@ fi
 DB_NAME=${DB_NAME:-okmdb}
 SQL=files/OpenKM_7.1_de-DE.sql
 
-# docker compose (Plugin) oder docker-compose (Standalone) - je nachdem, was da ist
-if docker compose version >/dev/null 2>&1; then
-	COMPOSE="docker compose"
-elif command -v docker-compose >/dev/null 2>&1; then
-	COMPOSE="docker-compose"
-else
-	echo "Weder 'docker compose' noch 'docker-compose' gefunden."
-	exit 1
-fi
+# Docker oder Podman, Compose als Plugin oder Standalone - je nachdem, was da ist
+source ./container-engine.sh
+detect_compose
 
 compose() {
 	$COMPOSE -f docker-compose-openkm.yml "$@"
 }
 
-# psql moeglichst per "docker exec" auf den Container ausfuehren -
-# "docker-compose exec -T" ist in fruehen compose-v2-Versionen kaputt
-# (unbekanntes Flag) und wuerde hier jeden Check scheitern lassen.
+# psql moeglichst direkt per "docker exec"/"podman exec" auf den Container
+# ausfuehren - "docker-compose exec -T" ist in fruehen compose-v2-Versionen
+# kaputt (unbekanntes Flag) und wuerde hier jeden Check scheitern lassen.
 PGC=$(compose ps -q postgres 2>/dev/null | head -1)
-if command -v docker >/dev/null 2>&1 && [ -n "$PGC" ]; then
-	psql_exec() { docker exec -i "$PGC" "$@"; }
+if [ -n "$PGC" ]; then
+	psql_exec() { $ENGINE exec -i "$PGC" "$@"; }
 else
 	psql_exec() { compose exec -T postgres "$@"; }
 fi

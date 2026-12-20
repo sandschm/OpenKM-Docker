@@ -53,6 +53,7 @@ new/
 ├── startup.sh                   Stack starten (sourcet .env, importiert Uebersetzung)
 ├── shutdown.sh                  Stack stoppen (sourcet .env)
 ├── import-translation.sh        deutsche UI-Uebersetzung importieren (idempotent)
+├── container-engine.sh          Docker/Podman-Erkennung (wird von den Skripten ge-sourcet)
 ├── .env                         Konfiguration + Geheimnisse (nicht im Git)
 ├── .env.example                 Vorlage fuer die .env
 ├── version                      OpenKM-Version (Image-Tag)
@@ -68,9 +69,16 @@ new/
 
 ## Verwendung
 
-Voraussetzung: Docker mit Compose - die Skripte erkennen automatisch,
-ob das `docker compose`-Plugin oder das Standalone-`docker-compose`
-installiert ist.
+Voraussetzung: Docker oder Podman, jeweils mit Compose. Die Skripte
+erkennen automatisch, was installiert ist:
+
+- **Engine:** `docker`, sonst `podman`. Ist beides vorhanden, gewinnt
+  Docker; `CONTAINER_ENGINE=podman` (in der `.env` oder als
+  Umgebungsvariable) erzwingt Podman.
+- **Compose:** das Subkommando (`docker compose` bzw. `podman compose`),
+  sonst das Standalone-Programm (`docker-compose` bzw. `podman-compose`).
+  `podman compose` braucht selbst einen Provider - `docker-compose` oder
+  `podman-compose` muss also installiert sein.
 
 ```bash
 cp .env.example .env       # einmalig: Konfiguration/Geheimnisse anlegen
@@ -190,6 +198,11 @@ sonst root und Tomcat koennte nicht schreiben.
   Das `sudo` ist bei rootful Docker noetig - das Postgres-Datenverzeichnis
   gehoert der Container-UID 999 und hat Modus 0700. Bleibt es teilweise
   stehen, tritt derselbe Fehler beim naechsten Start wieder auf.
+- **Podman:** getestet mit Podman 5 auf macOS (`podman machine`,
+  `docker-compose` als Compose-Provider). Auf Linux-Hosts mit SELinux
+  ist das Projekt mit Podman nicht getestet; scheitert Postgres dort mit
+  `Permission denied` auf dem Datenverzeichnis, brauchen die Bind-Mounts
+  in `docker-compose-openkm.yml` vermutlich das Suffix `:z`.
 - ClamAV laedt die Signaturdatenbank erst beim ersten `freshclam`-Lauf
   (~250 MB) – bis dahin schlagen Virenscans fehl.
 - **Deutsche UI-Uebersetzung:** `startup.sh` ruft `import-translation.sh`
