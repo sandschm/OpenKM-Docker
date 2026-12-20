@@ -1,8 +1,8 @@
-# OpenKM 7.0.2 Community Edition – Docker
+# OpenKM 7.0.6 Community Edition – Docker
 
 > Inoffizielles Community-Projekt, OpenKM ist eine Marke der OpenKM S.L.
 
-Docker-Projekt fuer den Betrieb von OpenKM 7.0.2 CE mit PostgreSQL.
+Docker-Projekt fuer den Betrieb von OpenKM 7.0.6 CE mit PostgreSQL.
 OpenKM 7 ist eine Spring-Boot-Anwendung (WAR) in einem von OpenKM
 angepassten Tomcat; die gesamte Konfiguration laeuft ueber eine einzige
 `openkm.properties`, die der Container beim ersten Start aus
@@ -10,10 +10,10 @@ Umgebungsvariablen erzeugt.
 
 ## Komponenten
 
-- **openkm** (Image `openkm:7.0.2`, lokal gebaut):
+- **openkm** (Image `openkm:7.0.6`, lokal gebaut):
   - Basis `eclipse-temurin:11-jdk-jammy` (Ubuntu 22.04, Temurin Java 11)
-  - OpenKM-Tomcat-Bundle 9.0.115 unter `/usr/local/tomcat`
-    (Symlink auf `/usr/local/tomcat-9.0.115`), `openkm.war` als Kontext
+  - OpenKM-Tomcat-Bundle 9.0.125 unter `/usr/local/tomcat`
+    (Symlink auf `/usr/local/tomcat-9.0.125`), `openkm.war` als Kontext
     `/openkm`, ROOT-Webapp leitet dorthin um
   - `supervisord` (PID 1, root) startet drei Dienste:
     - Tomcat via `catalina.sh run` als User `openkm`
@@ -33,11 +33,11 @@ Das Repository enthaelt keine OpenKM-Binaries. Der Image-Build laedt sie
 von den Download-URLs des offiziellen Installers (Internetzugang beim
 `./build.sh` noetig) und verifiziert sie gegen gepinnte Pruefsummen:
 
-- Tomcat-Bundle: `https://download.openkm.com/ce/tomcat/tomcat-9.0.115.zip`
+- Tomcat-Bundle: `https://download.openkm.com/ce/tomcat/tomcat-9.0.125.zip`
   (OpenKM-eigenes Bundle: angepasste `server.xml`/`setenv.sh`,
   ROOT-Redirect, `plugins/`-Ordner) - Pruefsumme als `TOMCAT_MD5`-ARG
   im Dockerfile
-- OpenKM-WAR: `https://download.openkm.com/ce/openkm/openkm-7.0.2.zip`
+- OpenKM-WAR: `https://download.openkm.com/ce/openkm/openkm-7.0.6.zip`
   (Zip-Passwort `community`) - Pruefsumme in `files/md5sum.txt`
 
 Aendert OpenKM ein Artefakt auf dem Server, schlaegt der Build fehl,

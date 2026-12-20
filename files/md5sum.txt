@@ -1,1 +1,1 @@
-6e7b0913838812e05fbc985777d6d5d0  openkm.war
+aa028da350bdc7b3f71a71464ee6aeb6  openkm.war

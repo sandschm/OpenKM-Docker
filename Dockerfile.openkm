@@ -6,9 +6,9 @@ LABEL maintainer="info@sandroschmidt.de"
 # Tomcat-Bundle und OpenKM-WAR werden beim Build von download.openkm.com
 # geladen (dieselben URLs nutzt der offizielle Installer) und gegen
 # gepinnte Pruefsummen verifiziert - es liegen keine Binaries im Repository.
-ARG TOMCAT_VERSION=9.0.115
-ARG TOMCAT_MD5=b0db62311ede79b7b90a5e2a1d200488
-ARG OKM_VERSION=7.0.2
+ARG TOMCAT_VERSION=9.0.125
+ARG TOMCAT_MD5=267896e4d3586c8c8da3bdda04fa86e8
+ARG OKM_VERSION=7.0.6
 ENV CATALINA_VERSION=tomcat-${TOMCAT_VERSION}
 ENV CATALINA_HOME=/usr/local/tomcat
 ENV PATH=$PATH:$CATALINA_HOME/bin
